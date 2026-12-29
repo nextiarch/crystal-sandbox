@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The diagram in the README shows the shared folders as folders.
+- The README states that the project is independent of the vendors it names, and that third-party software has its own license terms.
 
 ## 0.01
 

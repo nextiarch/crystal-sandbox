@@ -135,6 +135,10 @@ crystal-sandbox controls where code runs on your computer. Code that leaves the 
 
 [CONTRIBUTING.md](CONTRIBUTING.md) describes how to propose a change. Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
 
+## Trademarks and third-party software
+
+crystal-sandbox is an independent project of Next Innovation Architecture, LLC. Docker, Anthropic and Sonatype do not sponsor or endorse it. Docker and the Docker logo are trademarks of Docker, Inc. Other names are trademarks of their owners. Third-party software is not included in this repository, and its own license terms apply.
+
 ## License
 
 ```text
