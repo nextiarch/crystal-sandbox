@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "aws",
+  "description": "AWS command line through the AWS API MCP server",
+  "mcpServers": [
+    "aws-mcp"
+  ],
+  "permissions": {
+    "allow": [
+      "mcp__mcp-gateway__suggest_aws_commands"
+    ],
+    "ask": [
+      "mcp__mcp-gateway__call_aws"
+    ]
+  }
+}

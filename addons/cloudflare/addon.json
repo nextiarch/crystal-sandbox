@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "cloudflare",
+  "description": "Cloudflare account, DNS and documentation through its MCP server",
+  "mcpServers": [
+    "cloudflare"
+  ],
+  "permissions": {
+    "allow": [
+      "mcp__mcp-gateway__search",
+      "mcp__mcp-gateway__docs",
+      "mcp__mcp-gateway__whoami",
+      "mcp__mcp-gateway__workers_diagram",
+      "mcp__mcp-gateway__dns_records"
+    ],
+    "ask": [
+      "mcp__mcp-gateway__execute",
+      "mcp__mcp-gateway__d1_studio",
+      "mcp__mcp-gateway__submit_feedback",
+      "mcp__mcp-gateway__cloudflare-revoke-auth"
+    ]
+  }
+}

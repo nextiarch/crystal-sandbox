@@ -1,0 +1,17 @@
+# Dependencies
+.venv/
+venv/
+node_modules/
+
+# Generated
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.log
+tests/results/
+
+# Settings that belong to one machine
+*.local.json
+*.local.txt
+.env

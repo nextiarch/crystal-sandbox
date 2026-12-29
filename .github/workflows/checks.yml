@@ -1,0 +1,70 @@
+# Copyright 2026 Next Innovation Architecture, LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Runs tests/Invoke-Checks.ps1 on every push and pull request. Code from both runs here, also from forks, so this workflow
+# gets no secret and may only read the repository. Never change pull_request to pull_request_target, which has more rights.
+# Never add a model key to it, or to this repository's Actions secrets.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: All checks (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Gitleaks reads the whole history
+          persist-credentials: false
+      - name: Install Bandit
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --quiet --requirement tests/requirements.txt
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+      - name: Run the checks
+        shell: pwsh
+        run: ./tests/Invoke-Checks.ps1 -InstallModules
+
+  windows:
+    # The scripts run on Windows. The Python programs run only in Linux sandboxes, and the rest is checked above.
+    name: PowerShell checks (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the checks
+        shell: pwsh
+        run: ./tests/Invoke-Checks.ps1 -InstallModules -Skip Python, Bandit, Gitleaks
+
+  opencode:
+    # Runs the real OpenCode in control's image, without a network and without a model.
+    name: Lock of OpenCode (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the lock
+        shell: pwsh
+        run: ./tests/opencode/Test-OpenCodeLock.ps1

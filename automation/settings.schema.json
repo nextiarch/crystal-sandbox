@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "crystal-sandbox settings, version 1",
+  "description": "A JSON object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "host",
+    "agents"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "The number 1.",
+      "const": 1
+    },
+    "host": {
+      "description": "An object with the folders root, scripts and logs, and optionally sshAgentForwarding.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "scripts",
+        "logs"
+      ],
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/path"
+        },
+        "scripts": {
+          "$ref": "#/$defs/path"
+        },
+        "logs": {
+          "$ref": "#/$defs/path"
+        },
+        "sshAgentForwarding": {
+          "description": "Only off, or leave the key out.",
+          "const": "off"
+        }
+      }
+    },
+    "images": {
+      "description": "An object of image references, each under a name you choose: lower-case letters, digits and hyphens, at most 40.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    },
+    "addons": {
+      "description": "A list of add-on folders, each once.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    },
+    "artifactRepository": {
+      "$ref": "#/$defs/artifactRepository"
+    },
+    "defaults": {
+      "description": "An object with settings for every agent.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "harness": {
+          "$ref": "#/$defs/harness"
+        },
+        "sources": {
+          "description": "A list of package source names, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/sourceName"
+          }
+        },
+        "packages": {
+          "description": "A list of Debian package names, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/package"
+          }
+        },
+        "mcpServers": {
+          "description": "A list of MCP server names, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/mcpServer"
+          }
+        },
+        "remoteMcpServers": {
+          "description": "A list of addresses of remote MCP servers, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/serverUrl"
+          }
+        },
+        "allowTools": {
+          "description": "A list of tools named in full, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "workerAllow": {
+          "description": "A list of hosts, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/host"
+          }
+        },
+        "workerDeny": {
+          "description": "A list of hosts, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/denyHost"
+          }
+        },
+        "images": {
+          "$ref": "#/$defs/imageChoice"
+        },
+        "github": {
+          "$ref": "#/$defs/github"
+        }
+      }
+    },
+    "agents": {
+      "description": "A list of at least one agent.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "An object with a name, and any setting from defaults that differs for this agent.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "harness": {
+            "$ref": "#/$defs/harness"
+          },
+          "github": {
+            "$ref": "#/$defs/github"
+          },
+          "hostEnvironment": {
+            "description": "An object with folder, and optionally share and loader.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "folder"
+            ],
+            "properties": {
+              "folder": {
+                "$ref": "#/$defs/path"
+              },
+              "share": {
+                "description": "A list of files and folders in folder, each once.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/sharedPath"
+                }
+              },
+              "loader": {
+                "description": "The full path of a Python program that takes the place of the harness's own loader.",
+                "type": "string",
+                "maxLength": 1000,
+                "pattern": "\\S"
+              }
+            }
+          },
+          "addons": {
+            "description": "A list of add-on folders, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/path"
+            }
+          },
+          "sources": {
+            "description": "A list of package source names, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/sourceName"
+            }
+          },
+          "packages": {
+            "description": "A list of Debian package names, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/package"
+            }
+          },
+          "mcpServers": {
+            "description": "A list of MCP server names, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/mcpServer"
+            }
+          },
+          "remoteMcpServers": {
+            "description": "A list of addresses of remote MCP servers, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/serverUrl"
+            }
+          },
+          "allowTools": {
+            "description": "A list of tools named in full, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/tool"
+            }
+          },
+          "workerAllow": {
+            "description": "A list of hosts, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/host"
+            }
+          },
+          "workerDeny": {
+            "description": "A list of hosts, each once.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/denyHost"
+            }
+          },
+          "images": {
+            "$ref": "#/$defs/imageChoice"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "description": "Lower-case letters, digits and hyphens, starting with a letter or digit, at most 40.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"
+    },
+    "path": {
+      "description": "The path of a folder.",
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "\\S"
+    },
+    "sharedPath": {
+      "description": "A path below the folder, with forward slashes: letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^(?!(.*/)?\\.{1,2}(/|$))[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*(?![\\s\\S])"
+    },
+    "sourceName": {
+      "description": "The name of a package source.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"
+    },
+    "package": {
+      "description": "A Debian package name alone: no option, version, path or space.",
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-z0-9][a-z0-9+.-]*[a-z0-9+](?![\\s\\S])"
+    },
+    "mcpServer": {
+      "description": "The name the server is registered under: letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}(?![\\s\\S])"
+    },
+    "serverUrl": {
+      "description": "An https address such as https://mcp.example.com/mcp, with a lower-case host name. No wildcard, sign-in, query or IP address.",
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(/[A-Za-z0-9._~-]+)*/?(?![\\s\\S])"
+    },
+    "tool": {
+      "description": "A tool named in full, as mcp__<server>__<tool>. No built-in tool, whole server or pattern.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^mcp__[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*__[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])"
+    },
+    "host": {
+      "description": "A lower-case host name with an optional port, such as registry.npmjs.org:443. No address, wildcard or URL.",
+      "type": "string",
+      "maxLength": 259,
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?![\\s\\S])"
+    },
+    "denyHost": {
+      "description": "A lower-case host name with an optional port, and an optional leading **. for every name below it. No address or URL.",
+      "type": "string",
+      "maxLength": 262,
+      "pattern": "^(\\*\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?![\\s\\S])"
+    },
+    "image": {
+      "description": "An image reference such as registry.example.com/team/image:tag, with an optional @sha256 digest.",
+      "type": "string",
+      "maxLength": 400,
+      "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*(:[0-9]{1,5}(?=/))?(/[a-z0-9]+([._-]+[a-z0-9]+)*)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?(@sha256:[a-f0-9]{64})?(?![\\s\\S])"
+    },
+    "imageChoice": {
+      "description": "An object with any of the keys harness, control, worker and probe, each the name of an image.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "harness": {
+          "$ref": "#/$defs/name"
+        },
+        "control": {
+          "$ref": "#/$defs/name"
+        },
+        "worker": {
+          "$ref": "#/$defs/name"
+        },
+        "probe": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "github": {
+      "description": "An object with cli and credential, or false for no GitHub access.",
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "const": false
+        }
+      ],
+      "additionalProperties": false,
+      "required": [
+        "cli",
+        "credential"
+      ],
+      "properties": {
+        "cli": {
+          "description": "Either true or false.",
+          "type": "boolean"
+        },
+        "credential": {
+          "description": "One of host-gh, own or none.",
+          "enum": [
+            "host-gh",
+            "own",
+            "none"
+          ]
+        }
+      }
+    },
+    "harness": {
+      "description": "The name of a folder in harnesses, such as claude.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"
+    },
+    "artifactRepository": {
+      "description": "An object with either allow or addresses.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "description": "An object with the lists npm, pypi and docker.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "npm": {
+              "description": "A list of npm package names, each once.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/npmName"
+              }
+            },
+            "pypi": {
+              "description": "A list of PyPI package names, each once.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/pypiName"
+              }
+            },
+            "docker": {
+              "description": "A list of Docker Hub image names, each once.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/dockerName"
+              }
+            }
+          }
+        },
+        "addresses": {
+          "description": "An object with the https addresses npm, pypi and docker, at least one.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "npm": {
+              "$ref": "#/$defs/serverUrl"
+            },
+            "pypi": {
+              "$ref": "#/$defs/serverUrl"
+            },
+            "docker": {
+              "$ref": "#/$defs/serverUrl"
+            }
+          }
+        }
+      }
+    },
+    "npmName": {
+      "description": "An npm package name such as express or @types/node, where * stands for any characters but a slash.",
+      "type": "string",
+      "maxLength": 214,
+      "pattern": "^(@[A-Za-z0-9*~-][A-Za-z0-9*._~-]*/)?[A-Za-z0-9*~-][A-Za-z0-9*._~-]*(?![\\s\\S])"
+    },
+    "pypiName": {
+      "description": "A PyPI package name such as requests, where * stands for any characters but a slash.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9*]([A-Za-z0-9*._-]*[A-Za-z0-9*])?(?![\\s\\S])"
+    },
+    "dockerName": {
+      "description": "An image name on Docker Hub without a tag, such as postgres or grafana/grafana, where * stands for any characters but a slash.",
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^[a-z0-9*]([a-z0-9*._-]*[a-z0-9*])?(/[a-z0-9*]([a-z0-9*._-]*[a-z0-9*])?)*(?![\\s\\S])"
+    }
+  }
+}

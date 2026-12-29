@@ -1,0 +1,61 @@
+# syntax=docker/sandbox-kit:3
+# Copyright 2026 Next Innovation Architecture, LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The worker as a v3 workload kit: the sandbox starts worker-runner itself on every boot and keeps
+# running after its last session ends.
+# Built from worker.dockerfile beside this file (the names must match). Network rules stay where they are now,
+# applied by Setup-CrystalSandbox.ps1 with sbx policy, so this descriptor grants no network access.
+# Sources: docs.docker.com/sandboxes/kits/author/build-an-agent/, .../author/base-images/,
+# docker/sandbox-kit-spec v3.0.0-m.13 capabilities lifecycle@1, long-running@1, sbx@1.
+schemaVersion: "3"
+kind: workload
+displayName: Crystal-sandbox worker
+description: Carries out the control sandbox's requests with worker-runner. No Claude Code, no MCP.
+
+capabilities:
+  # The host launches the shell as the agent user and runs hooks through /bin/sh; the image keeps the agent user.
+  - type: com.docker.sandbox/sbx@1
+  # A local sandbox otherwise stops after its last session ends, and the runner with it.
+  - type: com.docker.sandbox/long-running@1
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      startup:
+        # Every boot (create, stop/start, daemon restart, host reboot), as the agent user (the startup default).
+        # Idempotent: flock lets only one runner hold /tmp/worker-runner.lock; a second exits with 75.
+        # Waits up to 60 s for the shared folders, then starts the runner; its output goes to the log.
+        - command:
+            - sh
+            - -c
+            - >-
+              i=0; until [ -d /link/requests ] && [ -d /link/results ] && [ -d /project ]; do
+              i=$((i+1)); [ "$i" -gt 60 ] && { echo "$(date -Is) shared folders missing" >> /tmp/worker-runner.log; exit 1; };
+              sleep 1; done;
+              exec flock -n -E 75 /tmp/worker-runner.lock
+              python3 -I /usr/local/bin/worker-runner /link/requests /link/results /project >> /tmp/worker-runner.log 2>&1
+          background: true
+          description: Start worker-runner
+        # Offers /packages/npm to npm, on 127.0.0.1 only, if this worker has that folder.
+        - command:
+            - sh
+            - -c
+            - >-
+              [ "$CRYSTAL_SANDBOX_PACKAGES" = on ] || exit 0;
+              i=0; until [ -d /packages/npm ]; do
+              i=$((i+1)); [ "$i" -gt 60 ] && { echo "$(date -Is) /packages/npm missing" >> /tmp/package-registry.log; exit 1; };
+              sleep 1; done;
+              exec flock -n -E 75 /tmp/package-registry.lock
+              python3 -I /usr/local/bin/package-registry /packages/npm >> /tmp/package-registry.log 2>&1
+          background: true
+          description: Start package-registry

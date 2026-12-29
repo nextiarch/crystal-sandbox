@@ -1,0 +1,109 @@
+#!/usr/bin/python3 -I
+# Copyright 2026 Next Innovation Architecture, LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Starts OpenCode in control, but only when it has loaded the managed file completely.
+
+OpenCode starts without its policies when the managed file is broken or can't be read, and says nothing
+(https://github.com/anomalyco/opencode/issues/72130). So this asks OpenCode itself what it loaded before each start.
+Root owns this file.
+"""
+import json
+import os
+import re
+import subprocess  # nosec B404
+import sys
+
+BINARY = "/opt/opencode/opencode"
+MANAGED = "/etc/opencode/opencode.json"
+CONFIG = "/opt/opencode/config"  # root's, so no plugin of the interface can be put there
+START = "/opt/opencode/start"    # outside any repository, because the interface looks for plugins from here up
+USAGE = "OpenCode in control accepts only --continue (-c), --session ID (-s ID), --version and --check."
+# Variables that change what OpenCode loads, or what is loaded into it.
+CLEARED = re.compile(r"(OPENCODE_|BUN_|LD_|XDG_).*|NODE_OPTIONS")
+
+
+def environment(current):
+    env = {name: value for name, value in current.items() if not CLEARED.fullmatch(name)}
+    env.update(OPENCODE_CONFIG_DIR=CONFIG, OPENCODE_CONFIG_PROJECT_DISABLE="1", OPENCODE_DISABLE_AUTOUPDATE="1")
+    # The sbx proxy puts the real key into each request. OpenCode offers Anthropic's models only when it sees some key.
+    env.setdefault("ANTHROPIC_API_KEY", "proxy-managed")
+    return env
+
+
+def options(arguments):
+    """What to pass on to OpenCode, or None when something else was asked for."""
+    if not arguments or arguments in (["--continue"], ["-c"], ["--version"]):
+        return arguments
+    if len(arguments) == 2 and arguments[0] in ("--session", "-s") and re.fullmatch(r"ses_[A-Za-z0-9]+", arguments[1]):
+        return arguments
+    return None
+
+
+def difference(wanted, entries):
+    """Why the documents OpenCode loaded aren't exactly the managed file, or None."""
+    if not isinstance(entries, list):
+        return "OpenCode gave no list of what it loaded"
+    loaded = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("type") != "document":
+            continue
+        if entry.get("path") != MANAGED:
+            return f"OpenCode also loaded {entry.get('path') or 'settings without a file'}"
+        for key, value in entry.get("info", {}).items():
+            if key in loaded:
+                return f"{key} was loaded twice"
+            loaded[key] = value
+    for key in sorted(set(wanted) | set(loaded)):
+        if wanted.get(key) != loaded.get(key):
+            return f"{key} isn't loaded as {MANAGED} says"
+    return None
+
+
+def check(env):
+    try:
+        with open(MANAGED, encoding="utf-8") as file:
+            wanted = json.load(file)
+    except (OSError, ValueError) as error:
+        return f"{MANAGED} can't be read: {error}"
+    # An empty file would match what an OpenCode without a lock has loaded.
+    if not isinstance(wanted, dict) or not wanted.get("policies") or not wanted.get("permissions"):
+        return f"{MANAGED} has no policies or no permissions"
+    try:
+        answer = subprocess.run([BINARY, "debug", "config", "--standalone"], env=env, stdin=subprocess.DEVNULL,  # nosec B603
+                                capture_output=True, text=True, timeout=60, check=False)
+        return difference(wanted, json.loads(answer.stdout))
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        return f"OpenCode didn't say what it loaded: {error}"
+
+
+def main(arguments):
+    only_check = arguments == ["--check"]
+    passed = [] if only_check else options(arguments)
+    if passed is None:
+        sys.exit(USAGE)
+    env = environment(os.environ)
+    os.chdir(START)
+    if passed != ["--version"]:
+        problem = check(env)
+        if problem:
+            sys.exit(f"OpenCode was not started, because its lock isn't complete: {problem}.")
+    if only_check:
+        print("The managed file is loaded.")
+        return
+    os.execve(BINARY, [BINARY, *([] if passed == ["--version"] else ["--standalone"]), *passed], env)  # nosec B606
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

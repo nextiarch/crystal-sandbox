@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "root": "~/Sandboxes",
+    "scripts": "~/Sandboxes/crystal-sandbox",
+    "logs": "~/Sandboxes/crystal-sandbox-logs",
+    "sshAgentForwarding": "off"
+  },
+  "addons": [],
+  "artifactRepository": { "allow": { "npm": [], "pypi": [], "docker": [] } },
+  "defaults": {
+    "github": { "cli": false, "credential": "none" },
+    "sources": [],
+    "packages": [],
+    "mcpServers": [],
+    "workerAllow": [],
+    "workerDeny": []
+  },
+  "agents": [{ "name": "example" }]
+}

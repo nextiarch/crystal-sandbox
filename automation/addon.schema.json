@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "crystal-sandbox add-on, version 1",
+  "description": "A JSON object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "name",
+    "description"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "The number 1.",
+      "const": 1
+    },
+    "name": {
+      "$ref": "#/$defs/name"
+    },
+    "description": {
+      "description": "One line of up to 200 characters.",
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]{1,200}(?![\\s\\S])"
+    },
+    "mcpServers": {
+      "description": "A list of MCP server names, each once.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/mcpServer"
+      }
+    },
+    "files": {
+      "description": "A list of files in the add-on's folder, each once, at most 100.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/file"
+      },
+      "maxItems": 100
+    },
+    "hooks": {
+      "description": "Events that can carry a hook: SessionStart, SessionEnd, UserPromptSubmit, Stop, SubagentStart, SubagentStop, PreCompact, PostCompact, PostToolUse, PostToolUseFailure, Notification. Events that can approve a tool call can't.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "SessionStart": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "SessionEnd": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "UserPromptSubmit": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "Stop": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "SubagentStart": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "SubagentStop": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "PreCompact": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "PostCompact": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "PostToolUse": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "PostToolUseFailure": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        },
+        "Notification": {
+          "description": "A list of hooks, each with run and timeout.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
+        }
+      }
+    },
+    "permissions": {
+      "description": "An object with any of the keys allow, ask and deny.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "description": "A list of tools named in full, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "ask": {
+          "description": "A list of tools named in full, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "deny": {
+          "description": "A list of tools named in full, each once.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        }
+      }
+    },
+    "instructions": {
+      "description": "The path of a Markdown file in the add-on's folder.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^([A-Za-z0-9_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*(?<=\\.md)(?![\\s\\S])"
+    },
+    "controlAllow": {
+      "description": "A list of hosts, each once.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/host"
+      }
+    },
+    "workerDeny": {
+      "description": "A list of hosts, each once.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/denyHost"
+      }
+    },
+    "tests": {
+      "description": "A list of tests, each with name, in, run and expect.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/test"
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "description": "Lower-case letters, digits and hyphens, starting with a letter or digit, at most 40.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"
+    },
+    "mcpServer": {
+      "description": "The name the server is registered under: letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}(?![\\s\\S])"
+    },
+    "host": {
+      "description": "A lower-case host name with an optional port, such as registry.npmjs.org:443. No address, wildcard or URL.",
+      "type": "string",
+      "maxLength": 259,
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?![\\s\\S])"
+    },
+    "denyHost": {
+      "description": "A lower-case host name with an optional port, and an optional leading **. for every name below it. No address or URL.",
+      "type": "string",
+      "maxLength": 262,
+      "pattern": "^(\\*\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?![\\s\\S])"
+    },
+    "file": {
+      "description": "A relative path with forward slashes that stays in the add-on's folder: letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^([A-Za-z0-9_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*(?![\\s\\S])"
+    },
+    "tool": {
+      "description": "A tool named in full, as mcp__<server>__<tool>. No built-in tool, whole server or pattern.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^mcp__[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*__[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])"
+    },
+    "hook": {
+      "description": "An object with run and timeout.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "timeout"
+      ],
+      "properties": {
+        "run": {
+          "description": "A list: python3, bash or sh, then one-letter options, then one of files, then its arguments.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/word"
+          }
+        },
+        "timeout": {
+          "description": "A whole number of seconds from 1 to 60.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    },
+    "word": {
+      "description": "Letters, digits and _ . / : = , @ + - only, because a shell reads it.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_./:=,@+-]{1,200}(?![\\s\\S])"
+    },
+    "test": {
+      "description": "An object with name, in, run and expect.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "in",
+        "run",
+        "expect"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "in": {
+          "description": "control or worker.",
+          "enum": [
+            "control",
+            "worker"
+          ]
+        },
+        "run": {
+          "description": "A list: the program, then its arguments. No shell reads it. The program can't start with a hyphen.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "expect": {
+          "$ref": "#/$defs/line"
+        }
+      }
+    },
+    "line": {
+      "description": "One line of up to 500 characters.",
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]{1,500}(?![\\s\\S])"
+    }
+  }
+}
