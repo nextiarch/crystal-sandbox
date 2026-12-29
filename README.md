@@ -29,9 +29,9 @@ flowchart LR
         agent <-->|"worker_run, worker_read, worker_write"| bridge
     end
     subgraph host["Host"]
-        requests[("requests")]
-        results[("results")]
-        project[("project")]
+        requests["📁 requests"]
+        results["📁 results"]
+        project["📁 project"]
     end
     subgraph worker["Worker sandbox (microVM)"]
         runner["worker-runner"]
@@ -45,7 +45,7 @@ flowchart LR
     project -->|read| agent
     tools <-->|read and write| project
     control --> model(["Model provider and<br/>MCP servers you select"])
-    repository(["Artifact repository"]) -->|"packages, through<br/>an MCP server"| packages[("packages")]
+    repository(["Artifact repository"]) -->|"packages, through<br/>an MCP server"| packages["📁 packages"]
     packages -->|read| tools
     worker --> hosts(["Hosts you allow"])
     worker -.->|"denied"| model
