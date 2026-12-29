@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The diagram in the README shows the shared folders as folders.
+
 ## 0.01
 
 This is the first public version.
