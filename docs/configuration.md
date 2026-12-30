@@ -101,7 +101,7 @@ Setup runs [Nexus Repository Community Edition](https://help.sonatype.com/en/ce-
 |---|---|
 | Names | A name covers every version. `*` stands for any characters except `/` |
 | npm itself | Add `nodejs-24` to `packages`, or use a worker image that has npm |
-| PowerShell modules | They come from the [PowerShell Gallery](https://learn.microsoft.com/en-us/powershell/gallery/overview). Install them with `Install-PSResource`; `Install-Module` finds nothing in the worker |
+| PowerShell modules | They come from the [PowerShell Gallery](https://learn.microsoft.com/en-us/powershell/gallery/overview). `Install-Module` prints an error in the worker but can still exit with code 0. Use `Install-PSResource`, and set `$ErrorActionPreference = 'Stop'` in scripts. |
 | Dependencies | Each dependency needs a name in the list. A refused request names every missing package |
 | A change of the list | Run the installer with `-Full`. The existing sandboxes stay |
 | A removed name | Nexus refuses it from then on. Files that are already in `/packages` stay |
