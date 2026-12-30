@@ -4,6 +4,7 @@
 
 - The diagram in the README shows the shared folders as folders.
 - The README states that the project is independent of the vendors it names, and that third-party software has its own license terms.
+- Test 19 passes when the acceptance tests run more than once in the same PowerShell window. Each run now has its own mark in the command record.
 
 ## 0.01
 

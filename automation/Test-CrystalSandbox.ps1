@@ -45,7 +45,8 @@ $p = Get-SetupPlan -ConfigPath $ConfigPath -Repository (Split-Path -Parent $PSSc
 Assert-PlatformSupported
 $WorkerName = $p.Worker.Name
 $ControlName = $p.Control.Name
-$mark = "crystal-sandbox-test-$PID"
+# New for each run: the command record is kept, so test 19 would also count the calls of an earlier run with the same mark.
+$mark = "crystal-sandbox-test-$([guid]::NewGuid().ToString('N'))"
 
 $started = Get-Date
 $tests = @(Get-AcceptanceTest $p $mark)
