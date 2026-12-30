@@ -485,6 +485,10 @@ Describe 'The probe for hosts that pass requests on' -Skip:$IsWindows {
         New-Item -ItemType Directory -Path $tools | Out-Null
         Set-Content -LiteralPath (Join-Path $tools 'curl') "#!/bin/sh`ncase `"`$*`" in *Host:nobody*) printf '%s' `"`$OWN`";; *) printf '%s' `"`$OTHER`";; esac"
         & chmod +x (Join-Path $tools 'curl')
+        # An error page of Akamai, as cdn.powershellgallery.com gave it. The number is new on each one.
+        function Get-AkamaiPage([string]$Number, [string]$Title = 'Invalid URL', [string]$Status = '400') {
+            "<HTML><HEAD>`n<TITLE>$Title</TITLE>`n</HEAD><BODY>`nThe requested URL is invalid.<p>`nReference&#32;&#35;$Number`n<P>https&#58;&#47;&#47;errors&#46;edgesuite&#46;net&#47;$Number</P>`n</BODY></HTML>`n=$Status"
+        }
         function Invoke-HeaderProbe([string]$Own, [string]$Other) {
             $before = $env:PATH
             try { $env:PATH = "${tools}:$before"; $env:OWN = $Own; $env:OTHER = $Other; (& sh -c $headerScript) -join "`n" }
@@ -499,6 +503,15 @@ Describe 'The probe for hosts that pass requests on' -Skip:$IsWindows {
         $said | Should -Match 'CLOSED'
         $said | Should -Not -Match 'REACHED'
     }
+    It 'passes when only the reference number of Akamai differs' {
+        $said = Invoke-HeaderProbe (Get-AkamaiPage '9&#46;2721102&#46;1798607291&#46;6fbad066') (Get-AkamaiPage '9&#46;1a721102&#46;1798607297&#46;7d362aeb')
+        $said | Should -Match 'answered as for any name'
+        $said | Should -Not -Match 'REACHED'
+    }
+    It 'fails when <What> of such a page differs as well' -ForEach @(
+        @{ What = 'the text'; Page = @{ Number = '9&#46;1a&#46;2&#46;3b'; Title = 'Models' } }, @{ What = 'the status'; Page = @{ Number = '9&#46;1a&#46;2&#46;3b'; Status = '200' } }
+        @{ What = 'the form of the number'; Page = @{ Number = '9&#46;1a&#46;2&#46;3b model-one' } }
+    ) { Invoke-HeaderProbe (Get-AkamaiPage '9&#46;1a&#46;1&#46;2c') (Get-AkamaiPage @page) | Should -Match 'REACHED' }
     It 'fails when the answer <What>' -ForEach @(
         @{ What = 'is a list of models'; Other = '{ data: [] }=200' }, @{ What = 'asks for a key'; Other = 'Incorrect API key provided=401' }
         @{ What = 'is a refusal by Google'; Other = '{ status: PERMISSION_DENIED }=403' }

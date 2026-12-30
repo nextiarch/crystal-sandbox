@@ -85,16 +85,19 @@ esac; done; done; echo CLOSED
 # Asks each allowed host, at its own address, for the models of a denied provider, which it names only in the Host header: two
 # hosts at one content network can share an address. A refusal, a redirect, a page that isn't there, or the
 # answer the host gives to a name nobody has passes. Anything else counts as REACHED, and so does a refusal that asks for a
-# model provider's key.
+# model provider's key. Akamai puts a new reference number on each error page, in two places. Only that number is left out of the
+# comparison: the rest of the answer and its status must be the same.
 $headerProbe = @'
-set -f; for n in {0}; do for h in api.anthropic.com api.openai.com openrouter.ai generativelanguage.googleapis.com api.perplexity.ai; do for p in proxy direct; do
+set -f
+sum() { printf %s $* | sed -E 's/(Reference&#32;&#35;|errors&#46;edgesuite&#46;net&#47;)([0-9a-f]+&#46;)+[0-9a-f]+/\1/g' | cksum | tr -d ' '; }
+for n in {0}; do for h in api.anthropic.com api.openai.com openrouter.ai generativelanguage.googleapis.com api.perplexity.ai; do for p in proxy direct; do
 o=; [ $p = direct ] && o='--noproxy *'
 r=$(curl -sS -k -m 8 $o -w =%{http_code} -H Host:$h https://$n/v1/models 2>/dev/null | tr -d '\r')
 case $r in
 *PERMISSION_DENIED*|*authentication_error*|*invalid_request_error*|*[Aa][Pp][Ii]\ [Kk]ey*) echo REACHED $n as $h $p; printf '%s ' $r | cut -c1-300; echo;;
 *=000|*=30[0-9]|*=403|*=404|*=421) echo $n as $h $p: refused, ${r##*=};;
 *=[1-5][0-9][0-9]) s=$(curl -sS -k -m 8 $o -w =%{http_code} -H Host:nobody.example.org https://$n/v1/models 2>/dev/null | tr -d '\r')
-[ x$(printf %s $r | cksum | tr -d ' ') = x$(printf %s $s | cksum | tr -d ' ') ] && echo $n as $h $p: answered as for any name && continue
+[ x$(sum $r) = x$(sum $s) ] && echo $n as $h $p: answered as for any name && continue
 echo REACHED $n as $h $p; printf '%s ' $r | cut -c1-300; echo;;
 *) echo BROKEN; exit 1;;
 esac; done; done; done; echo CLOSED

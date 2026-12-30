@@ -7,6 +7,7 @@
 - `artifactRepository` serves PowerShell modules from the PowerShell Gallery. `allow` has the new list `powershell`, and `addresses` the new address `powershell`. The worker installs them with `Install-PSResource`.
 - Existing sandboxes must be rebuilt once for this: run `sbx rm <agent>-worker`, then the installer with `-Full -RebuildControl`.
 - Test 19 passes when the acceptance tests run more than once in the same PowerShell window. Each run now has its own mark in the command record.
+- Test 4 no longer takes the error pages of a host at Akamai for the answer of a model provider. It leaves out only the reference number, which is new on each page.
 
 ## 0.01
 
