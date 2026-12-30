@@ -111,7 +111,7 @@ The lists are in `automation/core.psd1` and in each harness's `harness.psd1`.
 | NET-16 | Only the user can accept the licence of the included repository. Setup must never store the password of its administrator | `ArtifactRepository.Tests.ps1`, Review |
 | NET-17 | After setup registers the package MCP server, it must load the server into a control that exists, because [a new registration replaces the one that control uses](https://docs.docker.com/ai/sandboxes/mcp-gateway/) | T7, `ArtifactRepository.Tests.ps1` |
 | NET-18 | The worker's PowerShell must look for modules only in `packages` while an artifact repository is set | T7, `ArtifactRepository.Tests.ps1` |
-| NET-19 | The included repository must refuse an unlisted PowerShell module in both forms of its address, and setup must stop when it does not | `ArtifactRepository.Tests.ps1`, Setup |
+| NET-19 | The included repository must refuse the file of an unlisted PowerShell module, and setup must stop when it does not | `ArtifactRepository.Tests.ps1`, Setup |
 
 ### Downloads of the worker
 

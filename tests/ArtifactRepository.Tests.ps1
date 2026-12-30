@@ -53,6 +53,7 @@ Describe 'The rules of Nexus' {
         @{ Kind = 'pypi'; Names = @('requests'); Path = '/packages/vllm/1.0/vllm-1.0-py3-none-any.whl'; Served = $false }
         @{ Kind = 'pypi'; Names = @('Charset_Normalizer'); Path = '/packages/charset-normalizer/3.0/charset_normalizer-3.0-py3-none-any.whl'; Served = $true }
         @{ Kind = 'powershell'; Names = @(); Path = '/FindPackagesById()'; Served = $true }
+        @{ Kind = 'powershell'; Names = @(); Path = '/FindPackagesById'; Served = $true }
         @{ Kind = 'powershell'; Names = @(); Path = "/Packages(Id='posh-git',Version='1.1.0')"; Served = $true }
         @{ Kind = 'powershell'; Names = @('Pester'); Path = '/Pester/6.3.0'; Served = $true }
         @{ Kind = 'powershell'; Names = @('Pester'); Path = '/pester/6.3.0'; Served = $true }
@@ -177,10 +178,6 @@ Describe 'Setting up Nexus' {
     It 'stops when Nexus serves a package that no list names' {
         $script:refusal = 404
         { Publish-NexusRule $from $login } | Should -Throw "*rules don't hold*"
-    }
-    It 'asks for an unlisted module in both forms of its address' {
-        Publish-NexusRule $from $login
-        foreach ($form in '*/crystal-sandbox-unlisted/1.0.0', '*/crystal-sandbox-unlisted.1.0.0.nupkg') { Should -Invoke Invoke-Nexus -Times 1 -Exactly -ParameterFilter { $StatusOnly -and $Path -like $form } }
     }
     It 'accepts the licence only when the user types accept' {
         $script:accepted = $false

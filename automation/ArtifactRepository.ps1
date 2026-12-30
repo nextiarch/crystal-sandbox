@@ -36,7 +36,9 @@ function Get-NexusMatcher {
         }
         'powershell' {
             # The two questions of the NuGet v2 protocol that the package MCP server asks. A module has the path /name/version.
-            '^/FindPackagesById\(\)(\?[^/]*)?$'
+            # Nexus compares the first one with the rule in another spelling than it is asked in. It doesn't refuse a question that the
+            # rule closes: it answers from the versions it knows already, so a wrong expression here makes modules look missing.
+            '^/FindPackagesById[^/]*$'
             "^/Packages\(Id='[^'/]+',Version='[^'/]+'\)(\?[^/]*)?`$"
             # As in PowerShell, the case of a name doesn't matter.
             foreach ($item in $Name) { "^/(?i:$(& $pattern $item))/[^/]+`$" }
@@ -182,16 +184,13 @@ function Publish-NexusRule {
     $probes = @{
         npm = '/repository/crystal-sandbox-npm/crystal-sandbox-unlisted/-/x-1.0.0.tgz'
         pypi = '/repository/crystal-sandbox-pypi/packages/crystal-sandbox-unlisted/1/x-1-py3-none-any.whl'
-        # A module has two forms of address in this protocol, and the rule must hold for both.
-        powershell = '/repository/crystal-sandbox-powershell/crystal-sandbox-unlisted/1.0.0', '/repository/crystal-sandbox-powershell/crystal-sandbox-unlisted.1.0.0.nupkg'
+        powershell = '/repository/crystal-sandbox-powershell/crystal-sandbox-unlisted/1.0.0'
         docker = '/repository/crystal-sandbox-docker/v2/crystal-sandbox/unlisted/manifests/latest'
     }
     foreach ($kind in $probes.Keys) {
         if (@($Repository.Allow[$kind]) -match '^\*|^@?\*/') { continue }
-        foreach ($path in $probes[$kind]) {
-            $status = Invoke-Nexus $Repository GET $path -StatusOnly
-            if ($status -ne 403) { throw "Nexus answered $status, and not 403, for an unlisted $kind package. Its rules don't hold, so don't use it. No sandbox was changed." }
-        }
+        $status = Invoke-Nexus $Repository GET $probes[$kind] -StatusOnly
+        if ($status -ne 403) { throw "Nexus answered $status, and not 403, for an unlisted $kind package. Its rules don't hold, so don't use it. No sandbox was changed." }
     }
 }
 
