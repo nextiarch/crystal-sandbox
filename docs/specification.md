@@ -110,6 +110,8 @@ The lists are in `automation/core.psd1` and in each harness's `harness.psd1`.
 | NET-15 | The worker must see `packages` read-only, and must reach no public registry while an artifact repository is set | T7, T20 |
 | NET-16 | Only the user can accept the licence of the included repository. Setup must never store the password of its administrator | `ArtifactRepository.Tests.ps1`, Review |
 | NET-17 | After setup registers the package MCP server, it must load the server into a control that exists, because [a new registration replaces the one that control uses](https://docs.docker.com/ai/sandboxes/mcp-gateway/) | T7, `ArtifactRepository.Tests.ps1` |
+| NET-18 | The worker's PowerShell must look for modules only in `packages` while an artifact repository is set | T7, `ArtifactRepository.Tests.ps1` |
+| NET-19 | The included repository must refuse the file of an unlisted PowerShell module, and setup must stop when it does not | `ArtifactRepository.Tests.ps1`, Setup |
 
 ### Downloads of the worker
 
@@ -124,9 +126,9 @@ Control reaches the artifact repository through an MCP server, as it reaches eve
 
 | Decision | Reason |
 |---|---|
-| Nexus Repository Community Edition is the default repository | It is free, and it serves npm, PyPI and Docker with rules for names |
+| Nexus Repository Community Edition is the default repository | It is free, and it serves npm, PyPI, PowerShell modules and Docker with rules for names |
 | The default rules serve only the names that the user lists | A new setup delivers no model and no model runner |
-| The package MCP server uses the npm, PyPI and Docker protocols | Any repository with these protocols works after a change of its addresses |
+| The package MCP server uses the npm, PyPI, NuGet v2 and Docker protocols | Any repository with these protocols works after a change of its addresses |
 | The package MCP server offers no tool that changes the repository or its rules | The agent can request a package and cannot approve one |
 | Debian packages come from `packages` in the settings, at the image build | The running worker needs no Debian source |
 

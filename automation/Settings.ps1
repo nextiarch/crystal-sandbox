@@ -132,8 +132,8 @@ function Get-CrystalSandboxSetting {
             $managed = $own.Contains('allow')
             $artifactRepository = [pscustomobject]@{
                 Managed     = $managed
-                Allow       = @{ npm = @($own['allow']?['npm'] | Where-Object { $_ }); pypi = @($own['allow']?['pypi'] | Where-Object { $_ }); docker = @($own['allow']?['docker'] | Where-Object { $_ }) }
-                Addresses   = $managed ? @{ npm = "$inside/repository/crystal-sandbox-npm"; pypi = "$inside/repository/crystal-sandbox-pypi/simple"; docker = "$inside/crystal-sandbox-docker" } : $own['addresses']
+                Allow       = @{ npm = @($own['allow']?['npm'] | Where-Object { $_ }); pypi = @($own['allow']?['pypi'] | Where-Object { $_ }); powershell = @($own['allow']?['powershell'] | Where-Object { $_ }); docker = @($own['allow']?['docker'] | Where-Object { $_ }) }
+                Addresses   = $managed ? @{ npm = "$inside/repository/crystal-sandbox-npm"; pypi = "$inside/repository/crystal-sandbox-pypi/simple"; powershell = "$inside/repository/crystal-sandbox-powershell"; docker = "$inside/crystal-sandbox-docker" } : $own['addresses']
                 Host        = "http://127.0.0.1:$($base['port'])"
                 Image       = $base['image']
                 Container   = $base['container']

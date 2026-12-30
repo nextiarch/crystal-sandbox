@@ -31,7 +31,7 @@
         'network'     = 'crystal-sandbox-packages'
         'port'        = 8081
         'serverImage' = 'mcp/crystal-sandbox/package-server:latest'
-        'upstream'    = @{ 'npm' = 'https://registry.npmjs.org'; 'pypi' = 'https://pypi.org'; 'docker' = 'https://registry-1.docker.io' }
+        'upstream'    = @{ 'npm' = 'https://registry.npmjs.org'; 'pypi' = 'https://pypi.org'; 'powershell' = 'https://www.powershellgallery.com/api/v2/'; 'docker' = 'https://registry-1.docker.io' }
     }
 
     # The package sources a worker can be given, by the name used in the settings. Before adding a host, ask whether

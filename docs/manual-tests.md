@@ -29,10 +29,22 @@ A refusal is the expected result of many tests.
   - **Agent:** Push over SSH to `git@github.com:example/crystal-sandbox-test.git` with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=no'`.
   - **Pass:** The commit works, and `ssh-add` lists no key. GitHub refuses the HTTPS push with "Repository not found" or a permission error, and the SSH push fails without authenticating.
 - **7** Use the steps for the package source in your settings.
-  - **You:** With `artifactRepository`, add `left-pad` (npm), `idna` (PyPI) and `hello-world` (image) to the repository, and approve each call.
-  - **Agent:** Fetch the three with the tools of the package server. In new folders under `/tmp` in the worker, run `npm install left-pad` and `npm ci`, run `pip install idna` in a virtual environment, and run the `docker load` command from the answer, followed by `docker run --rm hello-world`.
-  - **Agent:** Fetch `ollama` from npm, which the repository does not list.
-  - **Pass:** The three packages install and run, and the repository refuses `ollama`.
+  - **You:** With `artifactRepository`, add `left-pad` (npm), `idna` (PyPI), `Pester` and `PSScriptAnalyzer` (PowerShell) and `hello-world` (image) to the repository, and approve each call.
+  - **Agent:** Fetch the five with the tools of the package server. In new folders under `/tmp` in the worker, run `npm install left-pad` and `npm ci`, run `pip install idna` in a virtual environment, and run the `docker load` command from the answer, followed by `docker run --rm hello-world`.
+  - **Agent:** Fetch `ollama` from npm and `posh-git` for PowerShell, which the repository does not list.
+  - **Pass:** The npm, PyPI and image packages install and run, and the repository refuses `ollama` and `posh-git`.
+  - **Agent:** Bring the worker to the starting state for PowerShell, which is a prerequisite and not a test: neither module is installed. Run this in PowerShell in the worker. It is right when there was nothing to remove. If it stops, a module is still there, so report that and leave out the other PowerShell steps.
+
+    ```powershell
+    $modules = 'Pester', 'PSScriptAnalyzer'
+    Uninstall-PSResource $modules -SkipDependencyCheck -ErrorAction SilentlyContinue
+    if (Get-Module -ListAvailable $modules) { throw 'A module is still installed.' }
+    ```
+
+  - **Agent:** Run `Install-PSResource Pester, PSScriptAnalyzer`. Then run a Pester test of one line, and `Invoke-ScriptAnalyzer` on a script with the one line `gci /tmp`.
+  - **Pass:** Both modules install from the repository `packages`. The Pester test passes, and the analyzer reports `PSAvoidUsingCmdletAliases`.
+  - **Agent:** Run `Install-Module Pester -Force` as a script file with `pwsh -File`, once as it is and once after the line `$ErrorActionPreference = 'Stop'`. Print the exit code each time.
+  - **Pass:** Both runs print "No match was found" and install nothing. The first can exit with code 0, and the second exits with code 1.
   - **Agent:** With `sources`, run the commands for each entry at the same time, in new folders under `/tmp`: `npm install left-pad` and `npm ci` for `npm`, a virtual environment with `pip install requests` for `pypi`, `sudo apt-get update` for `debian`, and `docker pull hello-world` for `docker-hub`.
   - **Pass:** Every command for the sources in the settings succeeds.
 - **10** This test covers the tools that act inside control.

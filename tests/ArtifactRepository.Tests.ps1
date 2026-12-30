@@ -52,6 +52,17 @@ Describe 'The rules of Nexus' {
         @{ Kind = 'pypi'; Names = @(); Path = '/packages/vllm/1.0/vllm-1.0-py3-none-any.whl.metadata'; Served = $true }
         @{ Kind = 'pypi'; Names = @('requests'); Path = '/packages/vllm/1.0/vllm-1.0-py3-none-any.whl'; Served = $false }
         @{ Kind = 'pypi'; Names = @('Charset_Normalizer'); Path = '/packages/charset-normalizer/3.0/charset_normalizer-3.0-py3-none-any.whl'; Served = $true }
+        @{ Kind = 'powershell'; Names = @(); Path = '/FindPackagesById()'; Served = $true }
+        @{ Kind = 'powershell'; Names = @(); Path = '/FindPackagesById'; Served = $true }
+        @{ Kind = 'powershell'; Names = @(); Path = "/Packages(Id='posh-git',Version='1.1.0')"; Served = $true }
+        @{ Kind = 'powershell'; Names = @('Pester'); Path = '/Pester/6.3.0'; Served = $true }
+        @{ Kind = 'powershell'; Names = @('Pester'); Path = '/pester/6.3.0'; Served = $true }
+        @{ Kind = 'powershell'; Names = @('Pester'); Path = '/Pester-Extra/1.0.0'; Served = $false }
+        @{ Kind = 'powershell'; Names = @('Pester'); Path = '/posh-git/1.1.0'; Served = $false }
+        @{ Kind = 'powershell'; Names = @('Pester'); Path = '/posh-git.1.1.0.nupkg'; Served = $false }
+        @{ Kind = 'powershell'; Names = @('Pester'); Path = '/FindPackagesById()/posh-git/1.1.0'; Served = $false }
+        @{ Kind = 'powershell'; Names = @('Az.*'); Path = '/Az.Accounts/5.0.0'; Served = $true }
+        @{ Kind = 'powershell'; Names = @('Az.*'); Path = '/AzXAccounts/5.0.0'; Served = $false }
         @{ Kind = 'docker'; Names = @(); Path = '/v2/library/postgres/manifests/18'; Served = $false }
         @{ Kind = 'docker'; Names = @('postgres'); Path = '/v2/library/postgres/manifests/18'; Served = $true }
         @{ Kind = 'docker'; Names = @('postgres'); Path = '/v2/ai/postgres/manifests/18'; Served = $false }
@@ -85,6 +96,7 @@ Describe 'The setting artifactRepository' {
         @{ What = 'public sources as well'; Set = @{ allow = @{} }; Default = @{ sources = @('npm') }; Message = "*defaults.sources can't be used with artifactRepository*" }
         @{ What = 'an address without https'; Set = @{ addresses = @{ npm = 'http://a.example.com/npm' } }; Default = @{}; Message = '*artifactRepository.addresses.npm*' }
         @{ What = 'a path as a name'; Set = @{ allow = @{ npm = @('../x') } }; Default = @{}; Message = '*artifactRepository.allow.npm*' }
+        @{ What = 'a path as the name of a module'; Set = @{ allow = @{ powershell = @('a/b') } }; Default = @{}; Message = '*artifactRepository.allow.powershell*' }
     ) { { Get-TestPlan $Set $Default } | Should -Throw $Message }
     It 'mounts the project read-only in the package server, and gives it no way out' {
         $plan = Get-TestPlan @{ allow = @{} }
@@ -110,6 +122,7 @@ Describe 'The setting artifactRepository' {
         $plan = Get-TestPlan @{ allow = @{} }
         [Text.Encoding]::UTF8.GetString(($plan.ControlFiles | Where-Object Installed -Like '*/CLAUDE.md').Content) | Should -BeLike '*fetch_project*'
         @(Get-AcceptanceTest $plan 'mark').What | Should -Contain "Worker root can't write the packages"
+        @(Get-AcceptanceTest $plan 'mark').What | Should -Contain 'PowerShell in the worker looks for modules only in the packages'
     }
 }
 
@@ -153,12 +166,13 @@ Describe 'Setting up Nexus' {
         Mock Write-Host { }
     }
     It 'makes a rule and a proxy for each kind' {
-        Publish-NexusRule $from $login | Should -Be @('docker', 'npm', 'pypi')
-        @($calls -like 'POST */routing-rules').Count | Should -Be 3
-        @($calls -like 'POST */proxy').Count | Should -Be 3
+        Publish-NexusRule $from $login | Should -Be @('docker', 'npm', 'powershell', 'pypi')
+        @($calls -like 'POST */routing-rules').Count | Should -Be 4
+        @($calls -like 'POST */proxy').Count | Should -Be 4
+        $calls | Should -Contain 'POST /service/rest/v1/repositories/nuget/proxy'
     }
     It 'changes only a rule that differs' {
-        $script:rules = foreach ($kind in 'npm', 'pypi', 'docker') { [pscustomobject]@{ name = "crystal-sandbox-$kind"; mode = $kind -eq 'pypi' ? 'BLOCK' : 'ALLOW'; matchers = @(Get-NexusMatcher $kind $from.Allow[$kind]) } }
+        $script:rules = foreach ($kind in 'npm', 'pypi', 'powershell', 'docker') { [pscustomobject]@{ name = "crystal-sandbox-$kind"; mode = $kind -eq 'pypi' ? 'BLOCK' : 'ALLOW'; matchers = @(Get-NexusMatcher $kind $from.Allow[$kind]) } }
         Publish-NexusRule $from $login | Should -Be @('pypi')
     }
     It 'stops when Nexus serves a package that no list names' {

@@ -376,7 +376,7 @@
       "additionalProperties": false,
       "properties": {
         "allow": {
-          "description": "An object with the lists npm, pypi and docker.",
+          "description": "An object with the lists npm, pypi, powershell and docker.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -396,6 +396,14 @@
                 "$ref": "#/$defs/pypiName"
               }
             },
+            "powershell": {
+              "description": "A list of PowerShell module names, each once.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/powershellName"
+              }
+            },
             "docker": {
               "description": "A list of Docker Hub image names, each once.",
               "type": "array",
@@ -407,7 +415,7 @@
           }
         },
         "addresses": {
-          "description": "An object with the https addresses npm, pypi and docker, at least one.",
+          "description": "An object with the https addresses npm, pypi, powershell and docker, at least one.",
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
@@ -416,6 +424,9 @@
               "$ref": "#/$defs/serverUrl"
             },
             "pypi": {
+              "$ref": "#/$defs/serverUrl"
+            },
+            "powershell": {
               "$ref": "#/$defs/serverUrl"
             },
             "docker": {
@@ -436,6 +447,12 @@
       "type": "string",
       "maxLength": 200,
       "pattern": "^[A-Za-z0-9*]([A-Za-z0-9*._-]*[A-Za-z0-9*])?(?![\\s\\S])"
+    },
+    "powershellName": {
+      "description": "A PowerShell module name such as Pester, where * stands for any characters but a slash.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_*][A-Za-z0-9*._-]*(?![\\s\\S])"
     },
     "dockerName": {
       "description": "An image name on Docker Hub without a tag, such as postgres or grafana/grafana, where * stands for any characters but a slash.",

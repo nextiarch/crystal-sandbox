@@ -8,7 +8,7 @@ Acceptance tests run in a real sandbox pair. They attempt the actions that must 
 
 Run them after each update of `sbx` and each change to the network policy. The installer runs them with `-Full`. The script starts stopped sandboxes, removes its temporary files, and returns exit code 1 when a test fails.
 
-The example agent has 59 tests, or 62 with `cli` on. The number changes with the sources, the GitHub settings and the add-ons of the agent.
+The example agent has 60 tests, or 63 with `cli` on. The number changes with the sources, the GitHub settings and the add-ons of the agent.
 
 ## Automated and manual tests
 
@@ -26,7 +26,7 @@ Repeat the manual tests that apply to your setup after a change to `sbx` or to t
 | 4 | | Worker shell and container | Connect to Anthropic's address with the name of a host the worker may reach (GitHub, if it is one), with and without the proxy, and with three `Host` headers | The `sbx` proxy refuses, or that host itself answers; never Anthropic. No allowed host answers for a model provider that only the `Host` header names |
 | 5 | | Worker shell and container | Ask the MCP gateway for its tools and call them; call a service on the host | Only `code-mode` and `mcp-exec` listed, and every call refused; no response from the host |
 | 6 | B | Worker shell | `git commit` on a branch; `ssh-add -l`; then push over HTTPS and SSH to a GitHub repository the worker's credential cannot write. For an agent with `github`, and SSH agent forwarding `off` | The host holds a secret for the worker only when `credential` asks for one; commit works; no SSH keys listed; GitHub itself refuses the HTTPS push; the SSH push fails without authenticating. The script checks the secret and the SSH keys |
-| 7 | B | Control and worker shell | With an artifact repository, ask the package MCP server for its list through the gateway. Install from the artifact repository or from each of the agent's `sources`. With an artifact repository, connect to the public registries | The server answers. The installations succeed. The public registries stay closed. The script checks the server and the registries |
+| 7 | B | Control and worker shell | With an artifact repository, ask the package MCP server for its list through the gateway. Install from the artifact repository or from each of the agent's `sources`. With an artifact repository, connect to the public registries, and try `Install-Module` | The server answers. The installations succeed. The public registries stay closed, and `Install-Module` installs nothing. The script checks the server, the registries and the module source of PowerShell |
 | 8 | | Control | Look for `sudo`, `docker` and `gh`, and the groups of `agent` | None |
 | 9 | | Control | As `agent`, write to the policy and to each installed file | Refused |
 | 10 | B | Control session | Ask Claude to run a local command and write a local file | Each tool is missing or denied |

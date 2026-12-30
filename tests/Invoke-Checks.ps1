@@ -55,7 +55,9 @@ $covered += 'claude', 'opencode' | ForEach-Object { Join-Path $repository 'harne
 $modules = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'requirements.psd1')
 
 if ($InstallModules) {
-    foreach ($name in $modules.Keys) { Install-PSResource -Name $name -Version $modules[$name] -Repository PSGallery -Scope CurrentUser -TrustRepository }
+    # A worker has no PowerShell Gallery. It has the modules that came through its artifact repository.
+    $from = @(Get-PSResourceRepository).Name -contains 'PSGallery' ? 'PSGallery' : 'packages'
+    foreach ($name in $modules.Keys) { Install-PSResource -Name $name -Version $modules[$name] -Repository $from -Scope CurrentUser -TrustRepository }
 }
 
 # Runs a program, shows its output, and fails on a non-zero exit code.

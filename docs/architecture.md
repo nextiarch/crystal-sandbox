@@ -115,14 +115,14 @@ Docker Sandboxes [keeps secrets that you store with `sbx` on the host](https://d
 The artifact repository is the layer that decides which packages, images and models the worker can get. The worker has no connection to it.
 
 1. The agent calls a tool of `package-server`, and you approve the call.
-2. npm or pip works out the dependencies inside the container of `package-server`. Neither runs code of a package.
+2. npm or pip works out the dependencies inside the container of `package-server`. Neither runs code of a package. For PowerShell modules, `package-server` reads the dependencies from the repository itself.
 3. `package-server` downloads each file from the repository and compares it with its published hash.
 4. It writes the files to the agent's `packages` folder.
 5. The worker installs from `/packages`.
 
 | Tool | Gets |
 |---|---|
-| `fetch_packages` | npm or PyPI packages with their dependencies |
+| `fetch_packages` | npm or PyPI packages, or PowerShell modules, with their dependencies |
 | `fetch_project` | Everything that a `package-lock.json` or a requirements file in the project names |
 | `fetch_image` | A container image, as a file for `docker load` |
 | `list_packages` | The list of what `/packages` holds |

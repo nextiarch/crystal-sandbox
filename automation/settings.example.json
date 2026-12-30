@@ -7,7 +7,7 @@
     "sshAgentForwarding": "off"
   },
   "addons": [],
-  "artifactRepository": { "allow": { "npm": [], "pypi": [], "docker": [] } },
+  "artifactRepository": { "allow": { "npm": [], "pypi": [], "powershell": [], "docker": [] } },
   "defaults": {
     "github": { "cli": false, "credential": "none" },
     "sources": [],
