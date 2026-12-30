@@ -18,8 +18,8 @@
 Usage: package-server PACKAGES PROJECT
 
 The MCP gateway starts it on the host, in a container, and attaches it to control only. It reads the
-addresses of the repository from REPOSITORY_NPM, REPOSITORY_PYPI and REPOSITORY_DOCKER, and writes only
-to PACKAGES, which the worker sees read-only. PROJECT is read-only here, and its content is untrusted.
+addresses of the repository from REPOSITORY_NPM, REPOSITORY_PYPI, REPOSITORY_POWERSHELL and REPOSITORY_DOCKER,
+and writes only to PACKAGES, which the worker sees read-only. PROJECT is read-only here, and its content is untrusted.
 
 npm and pip only work out which files are needed. They run no code of a package. This program then
 downloads each file and checks its hash, so that one answer can name every file the repository refuses.
@@ -39,6 +39,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ElementTree  # nosec B405: read_feed refuses a document type, which the known attacks need
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_JSON = 100_000_000   # bytes of metadata
@@ -53,6 +54,11 @@ NPM_NAME = r"(?:@[a-z0-9~-][a-z0-9._~-]*/)?[A-Za-z0-9~-][A-Za-z0-9._~-]*"
 NPM_SPEC = re.compile(rf"({NPM_NAME})(?:@([A-Za-z0-9.^~<>=|*+ -]+))?")
 NPM_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?")
 PYPI_SPEC = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:\[[A-Za-z0-9,._ -]+\])?\s*(?:[<>=!~][A-Za-z0-9.*+!<>=~, -]*)?(?:;[^@/\\]*)?")
+MODULE_VERSION = r"[0-9]+(?:\.[0-9]+){0,3}(?:-[0-9A-Za-z.-]+)?"
+MODULE_SPEC = re.compile(rf"([A-Za-z0-9_][A-Za-z0-9._-]*)(?:@({MODULE_VERSION}))?")
+MAX_PAGES = 100          # of the list of versions of one module
+MAX_MODULES = 500        # in one request, with the modules they need
+ATOM, DATA = "{http://www.w3.org/2005/Atom}", "{http://schemas.microsoft.com/ado/2007/08/dataservices}"
 FILE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 IMAGE = re.compile(r"([a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)*)(?::([A-Za-z0-9_][A-Za-z0-9._-]{0,127}))?(?:@(sha256:[0-9a-f]{64}))?")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
@@ -61,11 +67,11 @@ S, LIST = {"type": "string"}, {"type": "array", "items": {"type": "string"}, "mi
 PYTHON = {**S, "description": "The worker's Python version, such as 3.14. 'python3 -V' in the worker shows it. For PyPI only."}
 TOOLS = [
     {"name": "fetch_packages",
-     "description": "Get npm or PyPI packages with their dependencies from the artifact repository, for the worker. "
-                    "Afterwards 'npm install' or 'pip install' in the worker finds them.",
+     "description": "Get npm or PyPI packages or PowerShell modules with their dependencies from the artifact repository, for the worker. "
+                    "Afterwards 'npm install', 'pip install' or 'Install-PSResource' in the worker finds them.",
      "inputSchema": {"type": "object", "required": ["ecosystem", "packages"], "properties": {
-         "ecosystem": {**S, "enum": ["npm", "pypi"]},
-         "packages": {**LIST, "description": "Names, each with an optional version: express@5, requests>=2.32."},
+         "ecosystem": {**S, "enum": ["npm", "pypi", "powershell"]},
+         "packages": {**LIST, "description": "Names, each with an optional version: express@5, requests>=2.32, Pester@6.3.0."},
          "python_version": PYTHON}}},
     {"name": "fetch_project",
      "description": "Get everything that a package-lock.json or requirements.txt in the project names, for the worker.",
@@ -150,15 +156,19 @@ class Fetch:
         try:
             (self.got if action() else self.had).append(label)
             return True
-        except urllib.error.HTTPError as problem:
-            if problem.code in (401, 403):
-                self.refused.append(label)
-            else:
-                self.failed.append(f"{label}: the repository answered {problem.code}")
-            problem.close()
         except (OSError, ValueError, KeyError, Refused) as problem:
-            self.failed.append(f"{label}: {problem}")
+            self.note(label, problem)
         return False
+
+    def note(self, label: str, problem: Exception) -> None:
+        if not isinstance(problem, urllib.error.HTTPError):
+            self.failed.append(f"{label}: {problem}")
+            return
+        if problem.code in (401, 403):
+            self.refused.append(label)
+        else:
+            self.failed.append(f"{label}: the repository answered {problem.code}")
+        problem.close()
 
     def answer(self, after: str) -> tuple[str, bool]:
         lines = [f"{len(self.got)} new, {len(self.had)} already there."]
@@ -369,6 +379,133 @@ def read_requirements(text: str) -> list:
     return specs
 
 
+# --- PowerShell -----------------------------------------------------------------------------------
+# The PowerShell Gallery offers the NuGet v2 protocol only: https://learn.microsoft.com/powershell/gallery/
+
+def read_feed(url: str) -> tuple[list, str]:
+    """The modules that one page of the feed describes, and the address of its next page."""
+    with request(url) as answer:
+        data = answer.read(MAX_JSON + 1)
+    if len(data) > MAX_JSON:
+        raise Refused(f"The answer for {url} is too large.")
+    text = data.decode("utf-8-sig")
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        raise Refused(f"The answer for {url} has a document type, which a feed doesn't need.")
+    try:
+        root = ElementTree.fromstring(text)  # nosec B314: see the import
+    except ElementTree.ParseError:
+        raise Refused(f"The answer for {url} isn't a NuGet feed.") from None
+    found = []
+    for entry in [root] if root.tag == ATOM + "entry" else root.findall(ATOM + "entry"):
+        item = {part.tag[len(DATA):]: (part.text or "").strip() for part in entry.iter() if part.tag.startswith(DATA)}
+        content = entry.find(ATOM + "content")
+        item["Id"] = item.get("Id") or (entry.findtext(ATOM + "title") or "").strip()
+        item["Version"] = item.get("NormalizedVersion") or item.get("Version", "")
+        item["Source"] = content.get("src", "") if content is not None else ""
+        found.append(item)
+    following = [link.get("href", "") for link in root.findall(ATOM + "link") if link.get("rel") == "next"]
+    return found, following[0] if following else ""
+
+
+def module_key(version: str) -> tuple:
+    core, _, pre = version.partition("-")
+    numbers = [int(part) for part in core.split(".")]
+    parts = tuple((0, int(p), "") if p.isdigit() else (1, 0, p.lower()) for p in pre.split(".")) if pre else ()
+    return tuple(numbers + [0] * (4 - len(numbers))), not pre, parts
+
+
+def in_range(text: str):
+    """A test for versions, from the NuGet notation: 1.0 is a minimum, [1.0] is exact, and [1.0, 2.0) has two ends."""
+    text = text.strip()
+    if not text:
+        return lambda version: True
+    if re.fullmatch(MODULE_VERSION, text):
+        return lambda version: module_key(version) >= module_key(text)
+    ends = [end.strip() for end in text[1:-1].split(",")]
+    if text[0] not in "[(" or text[-1] not in "])" or len(ends) > 2 or not all(re.fullmatch(MODULE_VERSION, end) for end in ends if end):
+        raise Refused(f"'{text[:100]}' isn't a range of versions")
+    low, high = ends[0], ends[-1]
+
+    def test(version: str) -> bool:
+        key = module_key(version)
+        above = not low or key > module_key(low) or (text[0] == "[" and key == module_key(low))
+        below = not high or key < module_key(high) or (text[-1] == "]" and key == module_key(high))
+        return above and below
+    return test
+
+
+def find_module(name: str, version: str, wanted: str) -> dict:
+    """What the feed says about one version of a module, or else about the newest one in a range that is no preview."""
+    if version:
+        url = f"{address('powershell')}/Packages(Id='{name}',Version='{version}')"
+    else:
+        url = f"{address('powershell')}/FindPackagesById()?id='{name}'"
+    fits, found, pages = in_range(wanted), [], 0
+    while url:
+        pages += 1
+        if pages > MAX_PAGES:
+            raise Refused(f"its list of versions has more than {MAX_PAGES} pages")
+        items, url = read_feed(url)
+        found += [item for item in items if item["Id"].lower() == name.lower() and re.fullmatch(MODULE_VERSION, item["Version"])]
+    if version:
+        found = [item for item in found if module_key(item["Version"]) == module_key(version)]
+    else:
+        # The Gallery gives a version that its owner withdrew the year 1900.
+        found = [item for item in found if "-" not in item["Version"] and not item.get("Published", "").startswith("1900-") and fits(item["Version"])]
+    if not found:
+        raise Refused("the repository has no such version")
+    return max(found, key=lambda item: module_key(item["Version"]))
+
+
+def fetch_powershell(specs: list, packages: str) -> tuple[str, bool]:
+    waiting = []
+    for spec in specs:
+        match = MODULE_SPEC.fullmatch(spec)
+        if not match:
+            raise Refused(f"'{spec[:200]}' isn't the name of a PowerShell module with an optional version.")
+        waiting.append((match[1], match[2] or "", ""))
+    address("powershell")
+    folder, fetch, asked, done = os.path.join(packages, "powershell"), Fetch(), set(), set()
+    while waiting:
+        name, version, wanted = waiting.pop(0)
+        if (name.lower(), version, wanted) in asked:
+            continue
+        asked.add((name.lower(), version, wanted))
+        if len(asked) > MAX_MODULES:
+            raise Refused(f"The request needs more than {MAX_MODULES} modules.")
+        try:
+            item = find_module(name, version, wanted)
+            # Such as Az.Accounts:[2.12.0, ):|Pester:: with a name, a range and a framework in each part.
+            for part in filter(None, item.get("Dependencies", "").split("|")):
+                needed, _, rest = part.partition(":")
+                if not MODULE_SPEC.fullmatch(needed):
+                    raise Refused("it needs a module with a name that isn't valid")
+                waiting.append((needed, "", rest.partition(":")[0].strip()))
+        except (OSError, ValueError, KeyError, Refused) as problem:
+            fetch.note(f"{name}@{version}" if version else f"{name} {wanted}".strip(), problem)
+            continue
+        file = f"{item['Id']}.{item['Version']}.nupkg"
+        if file.lower() in done:
+            continue
+        done.add(file.lower())
+
+        def get(item=item, file=file) -> bool:
+            if os.path.exists(os.path.join(folder, file)):
+                return False
+            kind, published = item.get("PackageHashAlgorithm", "").lower(), item.get("PackageHash", "")
+            if kind not in ("sha256", "sha512") or not published:
+                raise Refused("it has no published hash of a known kind")
+
+            def check(hashes: dict) -> None:
+                if base64.b64encode(hashes[kind].digest()).decode() != published:
+                    raise Refused("its content doesn't match its published hash")
+            with request(item["Source"]) as source:
+                save(folder, file, source, check)
+            return True
+        fetch.attempt(f"{item['Id']}@{item['Version']}", get)
+    return fetch.answer("Run 'Install-PSResource' in the worker.")
+
+
 # --- Images ---------------------------------------------------------------------------------------
 
 INDEXES = ("application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json")
@@ -494,7 +631,7 @@ def list_packages(packages: str) -> tuple[str, bool]:
             with open(os.path.join(folder, "index.json"), encoding="utf-8") as f:
                 index = json.load(f)
             lines += [f"npm {index['name']}@{version}" for version in index["versions"]]
-    for kind in ("pypi", "docker"):
+    for kind in ("pypi", "powershell", "docker"):
         folder = os.path.join(packages, kind)
         lines += [f"{kind} {name}" for name in (os.listdir(folder) if os.path.isdir(folder) else []) if not name.startswith(".")]
     return "\n".join(sorted(lines)[:2000]) or "Nothing yet.", False
@@ -515,7 +652,9 @@ def call(name: str, args: dict, packages: str, project: str) -> tuple[str, bool]
                 return fetch_npm(specs, packages)
             if args.get("ecosystem") == "pypi":
                 return fetch_pypi(specs, python, packages)
-            raise Refused("ecosystem must be npm or pypi.")
+            if args.get("ecosystem") == "powershell":
+                return fetch_powershell(specs, packages)
+            raise Refused("ecosystem must be npm, pypi or powershell.")
         if name == "fetch_project":
             file, text = read_project(str(args.get("path") or ""), project)
             if file.endswith(".json"):

@@ -39,6 +39,8 @@ pip install -r tests/requirements.txt
 ./tests/Invoke-Checks.ps1 -InstallModules
 ```
 
+In a worker with an artifact repository, first ask the agent to fetch `bandit` and the modules in `tests/requirements.psd1`. The same commands then install them from `/packages`.
+
 | Check | Tool |
 |---|---|
 | Dependency folders and generated files in Git | `git ls-files` |

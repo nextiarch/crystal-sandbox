@@ -17,11 +17,11 @@
 # The artifact repository that packages for the workers come from: Nexus Repository Community Edition, which setup runs on the
 # host, or one of the user's own. Needs Common.ps1.
 
-# The regular expressions of a Nexus routing rule in ALLOW mode. For npm and PyPI the lists of versions and dependencies are open for
+# The regular expressions of a Nexus routing rule in ALLOW mode. Except for images, the lists of versions and dependencies are open for
 # every name, so that a refused request can name each missing package. They hold no package. The files are open for the names only.
 #   -Name  What the settings allow. * stands for any characters but a slash.
 function Get-NexusMatcher {
-    param([Parameter(Mandatory)][ValidateSet('npm', 'pypi', 'docker')][string]$Kind, [AllowEmptyCollection()][string[]]$Name = @())
+    param([Parameter(Mandatory)][ValidateSet('npm', 'pypi', 'powershell', 'docker')][string]$Kind, [AllowEmptyCollection()][string[]]$Name = @())
     $pattern = { param($Text) [regex]::Escape($Text).Replace('\*', '[^/]*') }
     switch ($Kind) {
         'npm' {
@@ -33,6 +33,13 @@ function Get-NexusMatcher {
             '^/packages/[^/]+/[^/]+/[^/]+\.metadata$'
             # Nexus names the folder as PyPI does: lower case, with one hyphen for each run of hyphens, dots and underscores.
             foreach ($item in $Name) { "^/packages/$(& $pattern ($item.ToLowerInvariant() -replace '[-_.]+', '-'))/[^/]+/[^/]+`$" }
+        }
+        'powershell' {
+            # The two questions of the NuGet v2 protocol that the package MCP server asks. A module has the path /name/version.
+            '^/FindPackagesById\(\)(\?[^/]*)?$'
+            "^/Packages\(Id='[^'/]+',Version='[^'/]+'\)(\?[^/]*)?`$"
+            # As in PowerShell, the case of a name doesn't matter.
+            foreach ($item in $Name) { "^/(?i:$(& $pattern $item))/[^/]+`$" }
         }
         'docker' {
             '^/v2/?$'
@@ -128,7 +135,7 @@ function Confirm-NexusLicense {
     $true
 }
 
-# Gives Nexus the three proxies and their rules, as the settings say, and returns the kinds whose rule changed. Everything else in
+# Gives Nexus the four proxies and their rules, as the settings say, and returns the kinds whose rule changed. Everything else in
 # Nexus stays. Ends by asking for a file that no list names, which Nexus must refuse.
 function Publish-NexusRule {
     param([Parameter(Mandatory)]$Repository, [Parameter(Mandatory)][pscredential]$Credential)
@@ -160,22 +167,31 @@ function Publish-NexusRule {
             negativeCache = @{ enabled = $true; timeToLive = 60 }
             httpClient = @{ blocked = $false; autoBlock = $true }
         }
+        $format = $kind
+        if ($kind -eq 'powershell') {
+            $format = 'nuget'
+            $proxy.nugetProxy = @{ queryCacheItemMaxAge = 3600; nugetVersion = 'V2' }
+        }
         if ($kind -eq 'docker') {
             $proxy.docker = @{ v1Enabled = $false; forceBasicAuth = $false; pathEnabled = $true }
             $proxy.dockerProxy = @{ indexType = 'HUB' }
         }
         $exists = @($have | Where-Object name -CEQ $name).Count -gt 0
-        Invoke-Nexus $Repository ($exists ? 'PUT' : 'POST') "$api/repositories/$kind/proxy$($exists ? "/$name" : '')" $Credential $proxy | Out-Null
+        Invoke-Nexus $Repository ($exists ? 'PUT' : 'POST') "$api/repositories/$format/proxy$($exists ? "/$name" : '')" $Credential $proxy | Out-Null
     }
     $probes = @{
         npm = '/repository/crystal-sandbox-npm/crystal-sandbox-unlisted/-/x-1.0.0.tgz'
         pypi = '/repository/crystal-sandbox-pypi/packages/crystal-sandbox-unlisted/1/x-1-py3-none-any.whl'
+        # A module has two forms of address in this protocol, and the rule must hold for both.
+        powershell = '/repository/crystal-sandbox-powershell/crystal-sandbox-unlisted/1.0.0', '/repository/crystal-sandbox-powershell/crystal-sandbox-unlisted.1.0.0.nupkg'
         docker = '/repository/crystal-sandbox-docker/v2/crystal-sandbox/unlisted/manifests/latest'
     }
     foreach ($kind in $probes.Keys) {
         if (@($Repository.Allow[$kind]) -match '^\*|^@?\*/') { continue }
-        $status = Invoke-Nexus $Repository GET $probes[$kind] -StatusOnly
-        if ($status -ne 403) { throw "Nexus answered $status, and not 403, for an unlisted $kind package. Its rules don't hold, so don't use it. No sandbox was changed." }
+        foreach ($path in $probes[$kind]) {
+            $status = Invoke-Nexus $Repository GET $path -StatusOnly
+            if ($status -ne 403) { throw "Nexus answered $status, and not 403, for an unlisted $kind package. Its rules don't hold, so don't use it. No sandbox was changed." }
+        }
     }
 }
 

@@ -223,7 +223,7 @@ if ($existing -contains $ControlName) {
 # --- Artifact repository ----------------------------------------------------------------------------
 if ($p.ArtifactRepository) {
     Initialize-PlatformFolder $p.Folder
-    foreach ($name in 'npm', 'pypi', 'docker') { New-Item -ItemType Directory -Force -Path (Join-Path $p.PackageFolder $name) | Out-Null }
+    foreach ($name in 'npm', 'pypi', 'powershell', 'docker') { New-Item -ItemType Directory -Force -Path (Join-Path $p.PackageFolder $name) | Out-Null }
     New-Item -ItemType Directory -Force -Path $p.Project | Out-Null
     if ($p.ArtifactRepository.Managed) {
         Initialize-Nexus $p.ArtifactRepository
@@ -231,7 +231,7 @@ if ($p.ArtifactRepository) {
         if (Confirm-NexusLicense $p.ArtifactRepository $credential) { Write-SecurityRecord $p 'nexus-license-accepted' }
         $changed = @(Publish-NexusRule $p.ArtifactRepository $credential)
         if ($changed.Count -gt 0) { Write-SecurityRecord $p 'nexus-rules-set' ([ordered]@{ changed = $changed; allow = $p.ArtifactRepository.Allow }) }
-        Write-Host "Nexus is ready at $($p.ArtifactRepository.Host). It serves $(@('npm', 'pypi', 'docker' | ForEach-Object { "$(@($p.ArtifactRepository.Allow[$_]).Count) $_" }) -join ', ') names from the settings."
+        Write-Host "Nexus is ready at $($p.ArtifactRepository.Host). It serves $(@('npm', 'pypi', 'powershell', 'docker' | ForEach-Object { "$(@($p.ArtifactRepository.Allow[$_]).Count) $_" }) -join ', ') names from the settings."
     }
     Register-PackageServer $p $repository -LoadInto ($existing -contains $ControlName ? $ControlName : '')
     Write-SecurityRecord $p 'package-server-registered' ([ordered]@{ server = $p.ArtifactRepository.Server; addresses = $p.ArtifactRepository.Addresses })

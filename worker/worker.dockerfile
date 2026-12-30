@@ -59,3 +59,9 @@ USER agent
 # Setup reads the record as this user. Without this, a wrong permission would make every worker look out of date.
 RUN test -r /etc/crystal-sandbox/made-from.json
 RUN pwsh -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
+# PowerShell keeps its list of repositories in a file of this user, and has no variable for it.
+RUN if [ "$CRYSTAL_SANDBOX_PACKAGES" = on ]; then \
+      pwsh -NoProfile -NonInteractive -Command '$ErrorActionPreference = "Stop"; \
+        Get-PSResourceRepository | ForEach-Object { Unregister-PSResourceRepository -Name $_.Name }; \
+        Register-PSResourceRepository -Name packages -Uri /packages/powershell -ApiVersion Local -Trusted'; \
+    fi

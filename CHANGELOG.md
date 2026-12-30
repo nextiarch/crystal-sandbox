@@ -4,6 +4,8 @@
 
 - The diagram in the README shows the shared folders as folders.
 - The README states that the project is independent of the vendors it names, and that third-party software has its own license terms.
+- `artifactRepository` serves PowerShell modules from the PowerShell Gallery. `allow` has the new list `powershell`, and `addresses` the new address `powershell`. The worker installs them with `Install-PSResource`.
+- Existing sandboxes must be rebuilt once for this: run `sbx rm <agent>-worker`, then the installer with `-Full -RebuildControl`.
 
 ## 0.01
 

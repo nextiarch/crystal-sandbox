@@ -56,7 +56,7 @@ function Get-WorkerKitFile {
     param([Parameter(Mandatory)]$Plan, [Parameter(Mandatory)][string]$Repository, [Parameter(Mandatory)][string]$Image)
     $utf8 = [Text.UTF8Encoding]::new($false)
     $lines = @{ 'FROM .*' = "FROM $Image" }
-    # npm, pip and uv then look in /packages and nowhere else.
+    # npm, pip, uv and Install-PSResource then look in /packages and nowhere else. worker.dockerfile does it for the last one.
     if ($Plan.ArtifactRepository) {
         $lines['ENV CRYSTAL_SANDBOX_PACKAGES=off'] = 'ENV CRYSTAL_SANDBOX_PACKAGES=on npm_config_registry=http://127.0.0.1:4873/ npm_config_audit=false PIP_NO_INDEX=1 PIP_FIND_LINKS=/packages/pypi UV_NO_INDEX=1 UV_FIND_LINKS=/packages/pypi'
     }

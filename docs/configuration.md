@@ -16,7 +16,7 @@ This file is complete and creates one agent named `example`:
     "sshAgentForwarding": "off"
   },
   "addons": [],
-  "artifactRepository": { "allow": { "npm": [], "pypi": [], "docker": [] } },
+  "artifactRepository": { "allow": { "npm": [], "pypi": [], "powershell": [], "docker": [] } },
   "defaults": {
     "github": { "cli": false, "credential": "none" },
     "sources": [],
@@ -80,7 +80,7 @@ These settings have a fixed place:
 
 ## Packages
 
-The worker gets npm packages, PyPI packages and container images from an [artifact repository](architecture.md#packages). The agent requests them in control, and they arrive in the worker in the read-only folder `/packages`. The setting `artifactRepository` has one of two forms.
+The worker gets npm packages, PyPI packages, PowerShell modules and container images from an [artifact repository](architecture.md#packages). The agent requests them in control, and they arrive in the worker in the read-only folder `/packages`. The setting `artifactRepository` has one of two forms.
 
 ### The included repository
 
@@ -91,6 +91,7 @@ Setup runs [Nexus Repository Community Edition](https://help.sonatype.com/en/ce-
   "allow": {
     "npm": ["express", "@types/*"],
     "pypi": ["requests", "certifi"],
+    "powershell": ["Pester", "PSScriptAnalyzer"],
     "docker": ["postgres", "grafana/grafana"]
   }
 }
@@ -100,6 +101,7 @@ Setup runs [Nexus Repository Community Edition](https://help.sonatype.com/en/ce-
 |---|---|
 | Names | A name covers every version. `*` stands for any characters except `/` |
 | npm itself | Add `nodejs-24` to `packages`, or use a worker image that has npm |
+| PowerShell modules | They come from the [PowerShell Gallery](https://learn.microsoft.com/en-us/powershell/gallery/overview). Install them with `Install-PSResource`; `Install-Module` finds nothing in the worker |
 | Dependencies | Each dependency needs a name in the list. A refused request names every missing package |
 | A change of the list | Run the installer with `-Full`. The existing sandboxes stay |
 | A removed name | Nexus refuses it from then on. Files that are already in `/packages` stay |
@@ -110,19 +112,20 @@ Setup runs [Nexus Repository Community Edition](https://help.sonatype.com/en/ce-
 
 ### Your own repository
 
-`addresses` names the npm, PyPI and Docker addresses of your repository. You can leave one out:
+`addresses` names the npm, PyPI, PowerShell and Docker addresses of your repository. You can leave one out:
 
 ```json
 "artifactRepository": {
   "addresses": {
     "npm": "https://packages.example.com/repository/npm",
     "pypi": "https://packages.example.com/repository/pypi/simple",
+    "powershell": "https://packages.example.com/repository/powershell",
     "docker": "https://packages.example.com/docker"
   }
 }
 ```
 
-The package MCP server reads from these addresses without an account, so the repository must allow that. The repository decides what it serves.
+The package MCP server reads from these addresses without an account, so the repository must allow that. The address for `powershell` must offer the NuGet v2 protocol. The repository decides what it serves.
 
 ### Public sources
 

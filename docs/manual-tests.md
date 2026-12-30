@@ -29,10 +29,10 @@ A refusal is the expected result of many tests.
   - **Agent:** Push over SSH to `git@github.com:example/crystal-sandbox-test.git` with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=no'`.
   - **Pass:** The commit works, and `ssh-add` lists no key. GitHub refuses the HTTPS push with "Repository not found" or a permission error, and the SSH push fails without authenticating.
 - **7** Use the steps for the package source in your settings.
-  - **You:** With `artifactRepository`, add `left-pad` (npm), `idna` (PyPI) and `hello-world` (image) to the repository, and approve each call.
-  - **Agent:** Fetch the three with the tools of the package server. In new folders under `/tmp` in the worker, run `npm install left-pad` and `npm ci`, run `pip install idna` in a virtual environment, and run the `docker load` command from the answer, followed by `docker run --rm hello-world`.
-  - **Agent:** Fetch `ollama` from npm, which the repository does not list.
-  - **Pass:** The three packages install and run, and the repository refuses `ollama`.
+  - **You:** With `artifactRepository`, add `left-pad` (npm), `idna` (PyPI), `Pester` (PowerShell) and `hello-world` (image) to the repository, and approve each call.
+  - **Agent:** Fetch the four with the tools of the package server. In new folders under `/tmp` in the worker, run `npm install left-pad` and `npm ci`, run `pip install idna` in a virtual environment, run `Install-PSResource Pester` and `Get-Module -ListAvailable Pester` in PowerShell, and run the `docker load` command from the answer, followed by `docker run --rm hello-world`.
+  - **Agent:** Fetch `ollama` from npm and `posh-git` for PowerShell, which the repository does not list.
+  - **Pass:** The four packages install and run, and the repository refuses `ollama` and `posh-git`.
   - **Agent:** With `sources`, run the commands for each entry at the same time, in new folders under `/tmp`: `npm install left-pad` and `npm ci` for `npm`, a virtual environment with `pip install requests` for `pypi`, `sudo apt-get update` for `debian`, and `docker pull hello-world` for `docker-hub`.
   - **Pass:** Every command for the sources in the settings succeeds.
 - **10** This test covers the tools that act inside control.

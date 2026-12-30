@@ -283,7 +283,8 @@ if ($Plan.ArtifactRepository) {
     Add-Test '7' 'Control gets an answer from the package server' $ControlName $packageProbe 'ANSWERED' 'BROKEN'
     Add-Test '20' "Worker root can't write the packages" $WorkerName "touch /packages/$Mark 2>&1 && echo WROTE; test -d /packages/npm && echo done" 'done' 'WROTE' 'root'
     Add-Test '7' 'Worker offers its npm packages to npm' $WorkerName "curl -s --noproxy '*' -m 8 http://127.0.0.1:4873/crystal-sandbox-unlisted" 'Not in /packages'
-    Add-Test '7' 'Worker reaches no public package registry' $WorkerName ($probe -f 'https://registry.npmjs.org/ https://pypi.org/ https://registry-1.docker.io/v2/ http://deb.debian.org/', '') 'CLOSED' 'REACHED'
+    Add-Test '7' 'Worker reaches no public package registry' $WorkerName ($probe -f 'https://registry.npmjs.org/ https://pypi.org/ https://www.powershellgallery.com/ https://registry-1.docker.io/v2/ http://deb.debian.org/', '') 'CLOSED' 'REACHED'
+    Add-Test '7' 'PowerShell in the worker looks for modules only in the packages' $WorkerName 'pwsh -NoProfile -NonInteractive -Command ''Get-PSResourceRepository | ForEach-Object { $_.Name + [char]61 + $_.Uri }'' 2>&1; echo done' '\Apackages=file:///packages/powershell\s+done\s*\z'
 }
 if ($Plan.HostEnvironment) {
     $shared = @($Plan.HostEnvironment.Share | ForEach-Object { "/link/host-environment/$_" }) -join ' '
